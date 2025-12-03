@@ -1,4 +1,4 @@
-[![CI](https://github.com/kaikenlabs/mcpc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaikenlabs/mcpc/actions/workflows/ci.yml)
+[![CI](https://github.com/kaikenlabs/mcpc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaikenlabs/mcpc/actions/workflows/ci.yml)  
 ![Go](https://img.shields.io/badge/go-%2300ADD8.svg?style=for-the-badge&logo=go&logoColor=white)
 [![Release](https://img.shields.io/github/v/release/kaikenlabs/mcpc?style=for-the-badge)](https://github.com/kaikenlabs/mcpc/releases/latest)
 
