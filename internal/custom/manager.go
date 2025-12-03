@@ -20,7 +20,7 @@ func NewManager() (*Manager, error) {
 	}
 
 	mcpcDir := filepath.Join(configDir, "mcpc")
-	if err := os.MkdirAll(mcpcDir, 0755); err != nil {
+	if err := os.MkdirAll(mcpcDir, 0o755); err != nil {
 		return nil, err
 	}
 
@@ -123,5 +123,5 @@ func (m *Manager) saveAll(servers []*Server) error {
 		return err
 	}
 
-	return os.WriteFile(m.filePath, data, 0644)
+	return os.WriteFile(m.filePath, data, 0o644)
 }

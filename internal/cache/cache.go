@@ -70,7 +70,7 @@ func (c *Cache) Set(servers []registry.Server) error {
 		return err
 	}
 
-	return os.WriteFile(c.filePath, data, 0644)
+	return os.WriteFile(c.filePath, data, 0o644)
 }
 
 // Clear removes the cache file

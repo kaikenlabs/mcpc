@@ -17,7 +17,7 @@ func GetCacheDir() (string, error) {
 	}
 
 	mcpCache := filepath.Join(cacheDir, "mcpc")
-	if err := os.MkdirAll(mcpCache, 0755); err != nil {
+	if err := os.MkdirAll(mcpCache, 0o755); err != nil {
 		return "", err
 	}
 
@@ -36,7 +36,7 @@ func GetConfigDir() (string, error) {
 	}
 
 	mcpConfig := filepath.Join(configDir, "mcpc")
-	if err := os.MkdirAll(mcpConfig, 0755); err != nil {
+	if err := os.MkdirAll(mcpConfig, 0o755); err != nil {
 		return "", err
 	}
 
@@ -55,7 +55,7 @@ func GetDataDir() (string, error) {
 	}
 
 	mcpData := filepath.Join(dataDir, "mcpc")
-	if err := os.MkdirAll(mcpData, 0755); err != nil {
+	if err := os.MkdirAll(mcpData, 0o755); err != nil {
 		return "", err
 	}
 

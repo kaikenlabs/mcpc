@@ -23,7 +23,7 @@ func NewManager() (*Manager, error) {
 	}
 
 	templatesDir := filepath.Join(configDir, "templates")
-	if err := os.MkdirAll(templatesDir, 0755); err != nil {
+	if err := os.MkdirAll(templatesDir, 0o755); err != nil {
 		return nil, err
 	}
 
@@ -47,7 +47,7 @@ func (m *Manager) Save(template *Template) error {
 		return err
 	}
 
-	return os.WriteFile(filePath, data, 0644)
+	return os.WriteFile(filePath, data, 0o644)
 }
 
 // Load loads a template by name

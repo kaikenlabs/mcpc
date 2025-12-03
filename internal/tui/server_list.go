@@ -389,14 +389,6 @@ func (v *ServerListView) toggleSelection() {
 	v.table.Select(row, 0)
 }
 
-func (v *ServerListView) selectAll() {
-	for _, server := range v.getDisplayServers() {
-		v.selected[v.serverKey(server)] = true
-	}
-	v.updateTable()
-	v.updateSelectedPanel()
-}
-
 func (v *ServerListView) selectNone() {
 	v.selected = make(map[string]bool)
 	v.updateTable()

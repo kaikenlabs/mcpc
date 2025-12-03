@@ -22,7 +22,7 @@ func (w *Writer) Write(cfg *MCPConfig) error {
 	// Ensure directory exists
 	dir := filepath.Dir(w.outputPath)
 	if dir != "." && dir != "" {
-		if err := os.MkdirAll(dir, 0755); err != nil {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return fmt.Errorf("failed to create directory: %w", err)
 		}
 	}
@@ -37,7 +37,7 @@ func (w *Writer) Write(cfg *MCPConfig) error {
 	data = append(data, '\n')
 
 	// Write to file
-	if err := os.WriteFile(w.outputPath, data, 0644); err != nil {
+	if err := os.WriteFile(w.outputPath, data, 0o644); err != nil {
 		return fmt.Errorf("failed to write file: %w", err)
 	}
 

@@ -116,9 +116,7 @@ func (v *Validator) validateServer(name string, server *ServerConfig, result *Va
 	}
 
 	// Validate command-based config
-	if hasCommand {
-		// Command is present, args are optional
-	}
+	// Command is present, args are optional (no additional validation needed)
 
 	// Validate URL-based config
 	if hasURL {

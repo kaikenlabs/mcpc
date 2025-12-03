@@ -142,7 +142,7 @@ func runTemplateShow(ctx context.Context, cmd *cli.Command) error {
 func runTemplateCreate(ctx context.Context, cmd *cli.Command) error {
 	args := cmd.Args().Slice()
 	if len(args) < 2 {
-		return fmt.Errorf("usage: mcpc template create <name> <server1> [server2] ...")
+		return fmt.Errorf("usage: mcpc template create <name> <server1> [server2]")
 	}
 
 	name := args[0]

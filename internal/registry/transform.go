@@ -47,13 +47,14 @@ func TransformToConfig(server *Server, envValues map[string]string) (*config.Ser
 		// Add package arguments (skip for custom since they're already handled)
 		if pkg.RegistryType != "custom" {
 			for _, arg := range pkg.PackageArguments {
-				if arg.Type == "positional" {
+				switch arg.Type {
+				case "positional":
 					if arg.Value != "" {
 						cfg.Args = append(cfg.Args, arg.Value)
 					} else if arg.Default != "" {
 						cfg.Args = append(cfg.Args, arg.Default)
 					}
-				} else if arg.Type == "named" {
+				case "named":
 					cfg.Args = append(cfg.Args, arg.Name)
 					if arg.Value != "" {
 						cfg.Args = append(cfg.Args, arg.Value)

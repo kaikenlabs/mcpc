@@ -72,7 +72,7 @@ func (c *Client) FetchPage(ctx context.Context, cursor *string, limit int) (*Ser
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("registry API returned status %d", resp.StatusCode)
@@ -110,7 +110,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Server, error) {
 		if err != nil {
 			return nil, err
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("registry API returned status %d", resp.StatusCode)
@@ -153,7 +153,7 @@ func (c *Client) GetByID(ctx context.Context, id string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("server %s not found", id)

@@ -33,7 +33,6 @@ func NewTemplateLoadDialog(app *App) *TemplateLoadDialog {
 func (d *TemplateLoadDialog) loadTemplates() {
 	templateMgr := d.app.GetTemplateManager()
 	templates, err := templateMgr.List()
-
 	if err != nil {
 		d.hasError = true
 		d.templates = nil
@@ -89,38 +88,38 @@ func (d *TemplateLoadDialog) updateDisplay() {
 	d.textView.Clear()
 
 	if d.hasError {
-		fmt.Fprintf(d.textView, "[red]Error loading templates[white]\n")
+		_, _ = fmt.Fprintf(d.textView, "[red]Error loading templates[white]\n")
 		return
 	}
 
 	if len(d.templates) == 0 {
-		fmt.Fprintf(d.textView, "[yellow]No templates found[white]\n\n")
-		fmt.Fprintf(d.textView, "Press 's' in the server list to save a template.\n")
+		_, _ = fmt.Fprintf(d.textView, "[yellow]No templates found[white]\n\n")
+		_, _ = fmt.Fprintf(d.textView, "Press 's' in the server list to save a template.\n")
 		return
 	}
 
 	for i, tmpl := range d.templates {
 		// Highlight selected template
 		if i == d.currentIndex {
-			fmt.Fprintf(d.textView, "[black:white:b] %s [-:-:-]\n", tmpl.Name)
+			_, _ = fmt.Fprintf(d.textView, "[black:white:b] %s [-:-:-]\n", tmpl.Name)
 		} else {
-			fmt.Fprintf(d.textView, "[white::b]%s[white::-]\n", tmpl.Name)
+			_, _ = fmt.Fprintf(d.textView, "[white::b]%s[white::-]\n", tmpl.Name)
 		}
 
 		// Description (indented)
 		if tmpl.Description != "" {
-			fmt.Fprintf(d.textView, "  [gray]%s[-]\n", tmpl.Description)
+			_, _ = fmt.Fprintf(d.textView, "  [gray]%s[-]\n", tmpl.Description)
 		}
 
 		// Server count and list
-		fmt.Fprintf(d.textView, "  [blue][%d servers][-]\n", len(tmpl.Servers))
+		_, _ = fmt.Fprintf(d.textView, "  [blue][%d servers][-]\n", len(tmpl.Servers))
 		for _, server := range tmpl.Servers {
-			fmt.Fprintf(d.textView, "    [green]•[-] %s\n", server)
+			_, _ = fmt.Fprintf(d.textView, "    [green]•[-] %s\n", server)
 		}
 
 		// Add spacing between templates
 		if i < len(d.templates)-1 {
-			fmt.Fprintf(d.textView, "\n")
+			_, _ = fmt.Fprintf(d.textView, "\n")
 		}
 	}
 }
@@ -152,7 +151,6 @@ func (d *TemplateLoadDialog) loadSelected() {
 func (d *TemplateLoadDialog) loadTemplate(name string) {
 	templateMgr := d.app.GetTemplateManager()
 	tmpl, err := templateMgr.Load(name)
-
 	if err != nil {
 		d.app.ShowError("Failed to load template:\n\n" + err.Error())
 		return
