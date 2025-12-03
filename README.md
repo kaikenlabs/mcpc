@@ -1,3 +1,6 @@
+![Go](https://img.shields.io/badge/go-%2300ADD8.svg?style=for-the-badge&logo=go&logoColor=white)
+![CI](https://github.com/kaikenlabs/mcpc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaikenlabs/mcpc/actions/workflows/ci.yml)
+
 # mcpc - MCP Configuration Tool
 
 A fast, interactive CLI tool for managing [Model Context Protocol](https://modelcontextprotocol.io) server configurations.
