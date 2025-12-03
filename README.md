@@ -1,0 +1,241 @@
+# mcpc - MCP Configuration Tool
+
+A fast, interactive CLI tool for managing [Model Context Protocol](https://modelcontextprotocol.io) server configurations.
+
+## What is mcpc?
+
+`mcpc` helps you create and manage `.mcp.json` configuration files by browsing the official MCP server registry. Instead of manually writing JSON configs, use an interactive TUI to search, select, and configure MCP servers.
+
+## Features
+
+- 🔍 **Interactive TUI** - Browse and search the MCP registry with keyboard navigation
+- ⚡ **Smart Caching** - Fast startup with intelligent caching (1-hour TTL)
+- 📦 **Multi-Registry Support** - npm, PyPI, NuGet, Docker packages
+- 🎯 **Templates** - Save and reuse server configurations across projects
+- ✅ **Validation** - Validate existing `.mcp.json` files
+- 🚀 **Both Interactive & CLI** - Use TUI or command-line mode
+
+## Quick Start
+
+### Installation
+
+```bash
+# Clone and build
+git clone https://github.com/kaikenlabs/mcpc.git
+cd mcpc
+make tools
+make build
+
+# Or use Go directly
+go install github.com/kaikenlabs/mcpc@latest
+```
+
+### Basic Usage
+
+```bash
+# Interactive mode - browse and select servers
+mcpc init
+
+# Search for specific servers
+mcpc search filesystem
+
+# Add a server non-interactively
+mcpc add io.github.modelcontextprotocol/filesystem \
+  --env BASE_PATH=/path/to/project
+
+# Validate existing config
+mcpc validate .mcp.json
+
+# Use templates
+mcpc template list
+mcpc template apply my-dev-setup
+```
+
+## How To
+
+### Create Your First Config
+
+```bash
+# 1. Start interactive mode
+mcpc init
+
+# 2. Use these keyboard shortcuts:
+#    /      - Search for servers
+#    Space  - Select/deselect
+#    c      - Configure selected
+#    w      - Write config
+#    q      - Quit
+
+# 3. Your .mcp.json is ready!
+```
+
+### Save a Template
+
+```bash
+# In interactive mode:
+# 1. Select your servers
+# 2. Press 't' to save as template
+# 3. Name it (e.g., "python-dev")
+
+# Reuse later:
+mcpc template apply python-dev
+```
+
+### Add a Single Server
+
+```bash
+# For npm packages
+mcpc add @modelcontextprotocol/server-github \
+  --env GITHUB_TOKEN=your_token
+
+# For Python packages
+mcpc add mcp-server-sqlite \
+  --env DB_PATH=/path/to/database.db
+
+# For Docker containers
+mcpc add custom/mcp-server:latest \
+  --env API_KEY=secret
+```
+
+### Validate Configuration
+
+```bash
+# Check if your .mcp.json is valid
+mcpc validate
+
+# Validate specific file
+mcpc validate /path/to/config.mcp.json
+```
+
+### Clear Cache
+
+```bash
+# Clear cached registry data
+mcpc cache clear
+
+# View cache info
+mcpc cache info
+```
+
+## Configuration Format
+
+`mcpc` generates standard `.mcp.json` files:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem"],
+      "env": {
+        "BASE_PATH": "/Users/you/projects"
+      }
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_TOKEN": "ghp_..."
+      }
+    }
+  }
+}
+```
+
+## Keyboard Shortcuts (Interactive Mode)
+
+| Key | Action |
+|-----|--------|
+| `/` | Focus search |
+| `Space` | Toggle server selection |
+| `Enter` | Confirm selection |
+| `c` | Configure selected servers |
+| `w` | Write configuration to file |
+| `t` | Save current selection as template |
+| `l` | Load template |
+| `Esc` | Go back |
+| `q` | Quit |
+
+## Storage Locations
+
+- **Config**: `~/.config/mcpc/` (templates, settings)
+- **Cache**: `~/.cache/mcpc/` (registry data)
+- **Output**: `.mcp.json` (in your project directory)
+
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines.
+
+```bash
+# Quick development setup
+make tools      # Install dev tools
+make build      # Build binary
+make test       # Run tests
+make lint       # Check code quality
+```
+
+## Why mcpc?
+
+**Before mcpc:**
+```bash
+# Manual JSON editing, error-prone
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",  # Is this right?
+      "args": ["-y", "@modelcontextprotocol/server-filesystem"],  # What args?
+      "env": {
+        "BASE_PATH": "/path"  # What env vars are available?
+      }
+    }
+  }
+}
+```
+
+**With mcpc:**
+```bash
+mcpc init
+# Interactive TUI shows:
+# - All available servers
+# - Required environment variables
+# - Package types and versions
+# - Configuration templates
+```
+
+## Supported Package Types
+
+- **npm** → `npx -y <package>`
+- **PyPI** → `uvx <package>`
+- **NuGet** → `dotnet tool run <package>`
+- **Docker** → `docker run <image>`
+
+## Requirements
+
+- Go 1.25.3 or newer
+- Internet connection (for initial registry fetch)
+- Optional: `graphviz` (for dependency graphs)
+
+## Registry
+
+`mcpc` uses the official MCP registry at:
+- API: https://registry.modelcontextprotocol.io
+- Docs: https://modelcontextprotocol.io
+
+## License
+
+MIT License - See [LICENSE](LICENSE) for details
+
+## Contributing
+
+Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+## Links
+
+- [MCP Protocol](https://modelcontextprotocol.io)
+- [MCP Registry](https://registry.modelcontextprotocol.io)
+- [Issue Tracker](https://github.com/kaikenlabs/mcpc/issues)
+- [Discussions](https://github.com/kaikenlabs/mcpc/discussions)
+
+---
+
+Made with ❤️ by [Kaiken Labs](https://github.com/kaikenlabs)
