@@ -8,22 +8,25 @@ export GOBIN
 
 # Define tools with their import paths and versions (format: tool:path:version)
 # Version can be a specific version (v1.61.0), 'latest', or empty (defaults to latest)
+# The tool name (first field) is used as the binary name
 define TOOLS
     gojq:github.com/itchyny/gojq/cmd/gojq:latest
     gofumpt:mvdan.cc/gofumpt:v0.7.0
     gotest:github.com/rakyll/gotest:latest
     godepgraph:github.com/kisielk/godepgraph:latest
     goimports:golang.org/x/tools/cmd/goimports:latest
+    goreleaser:github.com/goreleaser/goreleaser/v2:latest
 endef
 
 # Convert the TOOLS definition into variables
 # Extracts tool name, path, and version (defaults to 'latest' if not specified)
+# The binary name is the tool name (first field)
 $(foreach tool,$(shell echo '$(TOOLS)' | tr ' ' '\n' | grep .:),\
     $(eval TOOL_NAME := $(word 1,$(subst :, ,$(tool))))\
     $(eval TOOL_PATH := $(word 2,$(subst :, ,$(tool))))\
     $(eval TOOL_VERSION := $(or $(word 3,$(subst :, ,$(tool))),latest))\
     $(eval INSTALL_$(TOOL_NAME) := go install $(TOOL_PATH)@$(TOOL_VERSION))\
-    $(eval $(TOOL_NAME) := ${GOBIN}/$(lastword $(subst /, ,$(TOOL_PATH)))))
+    $(eval $(TOOL_NAME) := ${GOBIN}/$(TOOL_NAME)))
 
 ARGS ?=
 
@@ -68,6 +71,21 @@ clean: ## removes build artifacts and tools
 dependency-graph: ## Creates a dependency graph
 	@$(foreach comp,$(COMPONENTS),\
 		$(godepgraph) $(DEPGRAPH_FLAGS) ./cmd/$(comp) | dot -Tpng -o docs/images/dep-graph-$(comp).png;)
+
+.PHONY: release-snapshot
+release-snapshot: ## Build a snapshot release (no publish)
+	@echo "\033[92mBuilding snapshot release...\033[0m"
+	@${goreleaser} release --snapshot --clean
+
+.PHONY: release-test
+release-test: ## Test the release process without publishing
+	@echo "\033[92mTesting release process...\033[0m"
+	@${goreleaser} release --skip=publish --clean
+
+.PHONY: release-check
+release-check: ## Check if goreleaser config is valid
+	@echo "\033[92mChecking goreleaser config...\033[0m"
+	@${goreleaser} check
 
 help: ## Display this help screen
 	  @grep -h -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
