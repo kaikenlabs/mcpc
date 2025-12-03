@@ -114,57 +114,15 @@ release:
     
     **Verification**: Download `checksums.txt` and verify with `sha256sum -c checksums.txt`
 
-brews:
+homebrew_casks:
   - name: mcpc
     repository:
       owner: kaikenlabs
       name: homebrew-tap
-    directory: Formula
+    directory: Casks
+    url:
+      verified: github.com/kaikenlabs/mcpc
     homepage: https://github.com/kaikenlabs/mcpc
     description: "MCP Configuration Tool - Interactive CLI for managing Model Context Protocol servers"
     license: GPL-3.0
     skip_upload: auto
-    test: |
-      system "#{bin}/mcpc --version"
-    install: |
-      bin.install "mcpc"
-
-dockers:
-  - image_templates:
-      - "ghcr.io/kaikenlabs/mcpc:{{ .Version }}-amd64"
-      - "ghcr.io/kaikenlabs/mcpc:latest-amd64"
-    use: buildx
-    dockerfile: Dockerfile
-    build_flag_templates:
-      - "--platform=linux/amd64"
-      - "--label=org.opencontainers.image.created={{.Date}}"
-      - "--label=org.opencontainers.image.title={{.ProjectName}}"
-      - "--label=org.opencontainers.image.revision={{.FullCommit}}"
-      - "--label=org.opencontainers.image.version={{.Version}}"
-    skip_push: auto
-
-  - image_templates:
-      - "ghcr.io/kaikenlabs/mcpc:{{ .Version }}-arm64"
-      - "ghcr.io/kaikenlabs/mcpc:latest-arm64"
-    use: buildx
-    dockerfile: Dockerfile
-    build_flag_templates:
-      - "--platform=linux/arm64"
-      - "--label=org.opencontainers.image.created={{.Date}}"
-      - "--label=org.opencontainers.image.title={{.ProjectName}}"
-      - "--label=org.opencontainers.image.revision={{.FullCommit}}"
-      - "--label=org.opencontainers.image.version={{.Version}}"
-    skip_push: auto
-
-docker_manifests:
-  - name_template: "ghcr.io/kaikenlabs/mcpc:{{ .Version }}"
-    image_templates:
-      - "ghcr.io/kaikenlabs/mcpc:{{ .Version }}-amd64"
-      - "ghcr.io/kaikenlabs/mcpc:{{ .Version }}-arm64"
-    skip_push: auto
-
-  - name_template: "ghcr.io/kaikenlabs/mcpc:latest"
-    image_templates:
-      - "ghcr.io/kaikenlabs/mcpc:latest-amd64"
-      - "ghcr.io/kaikenlabs/mcpc:latest-arm64"
-    skip_push: auto
