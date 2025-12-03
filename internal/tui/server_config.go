@@ -50,20 +50,33 @@ func (v *ServerConfigView) setupForm() {
 func (v *ServerConfigView) buildFormForCurrentServer() {
 	v.form.Clear(true)
 
+	// Re-apply field colors after clear
+	v.form.SetFieldBackgroundColor(tcell.ColorLightGray)
+	v.form.SetFieldTextColor(tcell.ColorBlack)
+
 	if v.currentIndex >= len(v.servers) {
 		return
 	}
 
 	server := v.servers[v.currentIndex]
-	v.form.SetTitle(fmt.Sprintf(" Configure: %s (%d/%d) ", server.Name, v.currentIndex+1, len(v.servers)))
 
-	// Add description
+	// Simple title with pagination
+	v.form.SetTitle(fmt.Sprintf(" Configure Server (%d/%d) ", v.currentIndex+1, len(v.servers)))
+
+	// Show server name prominently inside the form
+	serverName := server.Name
+	if server.Title != "" && server.Title != server.Name {
+		serverName = server.Title + " (" + server.Name + ")"
+	}
+	v.form.AddTextView("Server", "[white]"+serverName, 60, 1, true, false)
+
+	// Add description if available
 	if server.Description != "" {
 		desc := server.Description
-		if len(desc) > 80 {
-			desc = desc[:77] + "..."
+		if len(desc) > 120 {
+			desc = desc[:117] + "..."
 		}
-		v.form.AddTextView("Description", desc, 60, 2, true, false)
+		v.form.AddTextView("Description", "[white]"+desc, 60, 2, true, true)
 	}
 
 	// Add environment variable fields
@@ -207,7 +220,7 @@ func (v *ServerConfigView) Layout() tview.Primitive {
 	helpText := tview.NewTextView().
 		SetDynamicColors(true).
 		SetTextAlign(tview.AlignCenter).
-		SetText("[yellow]Tab[white]:Next Field [yellow]Enter[white]:Confirm [yellow]Esc[white]:Cancel")
+		SetText("[black:aqua] Tab [white:-] Next Field  [black:green] ⏎ [white:-] Confirm  [black:gray] Esc [white:-] Cancel")
 
 	// Main layout
 	v.layout = tview.NewFlex().SetDirection(tview.FlexRow).

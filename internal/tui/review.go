@@ -205,7 +205,7 @@ func (v *ReviewView) Layout() tview.Primitive {
 	helpText := tview.NewTextView().
 		SetDynamicColors(true).
 		SetTextAlign(tview.AlignCenter).
-		SetText("[yellow]w[white]:Write [yellow]b[white]:Back [yellow]↑↓[white]:Scroll [yellow]Esc[white]:Cancel")
+		SetText("[black:green] w [white:-] Write  [black:aqua] b [white:-] Back  [black:aqua] ↑↓ [white:-] Scroll  [black:gray] Esc [white:-] Cancel")
 
 	// Main layout
 	v.layout = tview.NewFlex().SetDirection(tview.FlexRow).

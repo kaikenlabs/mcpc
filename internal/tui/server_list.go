@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"sync"
@@ -12,6 +13,12 @@ import (
 	"mcpc/internal/registry"
 )
 
+// Tab constants
+const (
+	TabRegistry = 0
+	TabCustom   = 1
+)
+
 // ServerListView displays the list of available servers
 type ServerListView struct {
 	app             *App
@@ -20,7 +27,9 @@ type ServerListView struct {
 	statusBar       *tview.TextView
 	infoPanel       *tview.TextView
 	selectedPanel   *tview.TextView
-	servers         []registry.Server
+	tabBar          *tview.TextView
+	servers         []registry.Server // Registry servers
+	customServers   []registry.Server // Custom servers (converted)
 	filtered        []registry.Server
 	selected        map[string]bool
 	searchTimer     *time.Timer
@@ -28,22 +37,45 @@ type ServerListView struct {
 	lastQuery       string
 	isSearching     bool
 	showAllVersions bool
+	currentTab      int
 }
 
 // NewServerListView creates a new server list view
 func NewServerListView(app *App) *ServerListView {
 	v := &ServerListView{
-		app:      app,
-		table:    tview.NewTable(),
-		selected: make(map[string]bool),
+		app:        app,
+		table:      tview.NewTable(),
+		selected:   make(map[string]bool),
+		currentTab: TabRegistry,
 	}
 
 	v.servers = app.GetServers()
+	v.loadCustomServers()
 	v.filtered = v.servers
 	v.setupTable()
 	v.updateTable()
 
 	return v
+}
+
+// loadCustomServers loads custom servers and converts them to registry format
+func (v *ServerListView) loadCustomServers() {
+	manager := v.app.GetCustomManager()
+	if manager == nil {
+		v.customServers = []registry.Server{}
+		return
+	}
+
+	customs, err := manager.List()
+	if err != nil {
+		v.customServers = []registry.Server{}
+		return
+	}
+
+	v.customServers = make([]registry.Server, len(customs))
+	for i, c := range customs {
+		v.customServers[i] = c.ToRegistryServer()
+	}
 }
 
 func (v *ServerListView) setupTable() {
@@ -90,7 +122,7 @@ func (v *ServerListView) setupTable() {
 				v.app.ShowTemplateLoad()
 				return nil
 			case 'a':
-				v.selectAll()
+				v.switchTab()
 				return nil
 			case 'n':
 				v.selectNone()
@@ -103,6 +135,24 @@ func (v *ServerListView) setupTable() {
 				return nil
 			case '?', 'h':
 				v.showHelp()
+				return nil
+			case '+':
+				if v.currentTab == TabCustom {
+					v.addCustomServer()
+				}
+				return nil
+			case 'e':
+				if v.currentTab == TabCustom {
+					v.editCustomServer()
+				}
+				return nil
+			case 'd', '-':
+				if v.currentTab == TabCustom {
+					v.deleteCustomServer()
+				}
+				return nil
+			case 'o':
+				v.showServerJSON()
 				return nil
 			}
 		}
@@ -362,11 +412,11 @@ func (v *ServerListView) search(query string) {
 		v.searchTimer.Stop()
 	}
 
-	// If empty query, show cached servers immediately
+	// If empty query, show current tab's servers immediately
 	if query == "" {
 		v.searchMu.Unlock()
 		v.lastQuery = ""
-		v.filtered = v.servers
+		v.applyCurrentTab() // Restore correct list based on current tab
 		v.updateTable()
 		if len(v.filtered) > 0 {
 			v.table.Select(1, 0)
@@ -380,7 +430,7 @@ func (v *ServerListView) search(query string) {
 		return
 	}
 
-	// Debounce: wait 300ms before searching API
+	// Debounce: wait 300ms before searching
 	v.searchTimer = time.AfterFunc(300*time.Millisecond, func() {
 		v.performSearch(query)
 	})
@@ -395,6 +445,7 @@ func (v *ServerListView) performSearch(query string) {
 	}
 	v.isSearching = true
 	v.lastQuery = query
+	currentTab := v.currentTab
 	v.searchMu.Unlock()
 
 	// Update status to show searching
@@ -404,7 +455,23 @@ func (v *ServerListView) performSearch(query string) {
 		}
 	})
 
-	// Search via API
+	// For Custom tab, do local filtering only
+	if currentTab == TabCustom {
+		v.searchMu.Lock()
+		v.isSearching = false
+		v.searchMu.Unlock()
+
+		v.app.GetApp().QueueUpdateDraw(func() {
+			v.filtered = v.filterServersByQuery(v.customServers, query)
+			v.updateTable()
+			if len(v.filtered) > 0 {
+				v.table.Select(1, 0)
+			}
+		})
+		return
+	}
+
+	// For Registry tab, search via API
 	results, err := v.app.SearchServers(query)
 
 	v.searchMu.Lock()
@@ -414,15 +481,7 @@ func (v *ServerListView) performSearch(query string) {
 	v.app.GetApp().QueueUpdateDraw(func() {
 		if err != nil {
 			// Fall back to local filtering on error
-			v.filtered = make([]registry.Server, 0)
-			queryLower := strings.ToLower(query)
-			for _, server := range v.servers {
-				if strings.Contains(strings.ToLower(server.Name), queryLower) ||
-					strings.Contains(strings.ToLower(server.Description), queryLower) ||
-					strings.Contains(strings.ToLower(server.ID), queryLower) {
-					v.filtered = append(v.filtered, server)
-				}
-			}
+			v.filtered = v.filterServersByQuery(v.servers, query)
 		} else {
 			v.filtered = results
 		}
@@ -434,6 +493,20 @@ func (v *ServerListView) performSearch(query string) {
 	})
 }
 
+// filterServersByQuery filters servers by a search query locally
+func (v *ServerListView) filterServersByQuery(servers []registry.Server, query string) []registry.Server {
+	filtered := make([]registry.Server, 0)
+	queryLower := strings.ToLower(query)
+	for _, server := range servers {
+		if strings.Contains(strings.ToLower(server.Name), queryLower) ||
+			strings.Contains(strings.ToLower(server.Description), queryLower) ||
+			strings.Contains(strings.ToLower(server.ID), queryLower) {
+			filtered = append(filtered, server)
+		}
+	}
+	return filtered
+}
+
 func (v *ServerListView) configureSelected() {
 	if len(v.selected) == 0 {
 		v.app.ShowError("No servers selected.\n\nPress Space or Enter to select servers.")
@@ -443,11 +516,22 @@ func (v *ServerListView) configureSelected() {
 	// Clear previous configurations to start fresh
 	v.app.ClearServerConfigs()
 
-	// Build selected servers map
+	// Build selected servers map - search both registry and custom servers
 	selectedServers := make(map[string]*registry.Server)
 	var serverList []*registry.Server
 
-	for _, server := range v.filtered {
+	// Search registry servers
+	for _, server := range v.servers {
+		serverKey := v.serverKey(server)
+		if v.selected[serverKey] {
+			serverCopy := server
+			selectedServers[server.Name] = &serverCopy
+			serverList = append(serverList, &serverCopy)
+		}
+	}
+
+	// Search custom servers
+	for _, server := range v.customServers {
 		serverKey := v.serverKey(server)
 		if v.selected[serverKey] {
 			serverCopy := server
@@ -474,18 +558,151 @@ func (v *ServerListView) saveTemplate() {
 		return
 	}
 
-	// Sync local selections to app state so template save can access them
+	// Sync local selections to app state - search both registry and custom servers
 	selectedServers := make(map[string]*registry.Server)
-	for _, server := range v.filtered {
+
+	// Search registry servers
+	for _, server := range v.servers {
 		serverKey := v.serverKey(server)
 		if v.selected[serverKey] {
 			serverCopy := server
 			selectedServers[server.Name] = &serverCopy
 		}
 	}
-	v.app.SetSelectedServers(selectedServers)
 
+	// Search custom servers
+	for _, server := range v.customServers {
+		serverKey := v.serverKey(server)
+		if v.selected[serverKey] {
+			serverCopy := server
+			selectedServers[server.Name] = &serverCopy
+		}
+	}
+
+	v.app.SetSelectedServers(selectedServers)
 	v.app.ShowTemplateSave()
+}
+
+// Refresh reloads the server list
+func (v *ServerListView) Refresh() {
+	v.servers = v.app.GetServers()
+	v.loadCustomServers()
+	v.applyCurrentTab()
+	v.updateTable()
+	v.updateStatusBar()
+	v.updateTabBar()
+	if v.table.GetRowCount() > 1 {
+		v.table.Select(1, 0)
+	}
+}
+
+// switchTab switches between Registry and Custom tabs
+func (v *ServerListView) switchTab() {
+	if v.currentTab == TabRegistry {
+		v.currentTab = TabCustom
+	} else {
+		v.currentTab = TabRegistry
+	}
+	v.applyCurrentTab()
+	v.updateTable()
+	v.updateStatusBar()
+	v.updateTabBar()
+	// Scroll to top and select first row
+	v.table.ScrollToBeginning()
+	if v.table.GetRowCount() > 1 {
+		v.table.Select(1, 0)
+	}
+}
+
+// applyCurrentTab sets filtered to the appropriate server list based on tab
+func (v *ServerListView) applyCurrentTab() {
+	if v.currentTab == TabCustom {
+		v.filtered = v.customServers
+	} else {
+		v.filtered = v.servers
+	}
+	v.lastQuery = ""
+}
+
+// updateTabBar updates the tab bar display
+func (v *ServerListView) updateTabBar() {
+	if v.tabBar == nil {
+		return
+	}
+
+	var tabText string
+	if v.currentTab == TabRegistry {
+		tabText = " [white:darkblue:b] Registry [-:-:-] [gray:-:-] Custom [-:-:-]"
+	} else {
+		tabText = " [gray:-:-] Registry [-:-:-] [white:darkblue:b] Custom [-:-:-]"
+	}
+	tabText += "  [darkgray](a: switch)[-]"
+	v.tabBar.SetText(tabText)
+}
+
+// addCustomServer opens the dialog to add a new custom server
+func (v *ServerListView) addCustomServer() {
+	v.app.ShowCustomServerAdd(nil)
+}
+
+// editCustomServer opens the dialog to edit the selected custom server
+func (v *ServerListView) editCustomServer() {
+	row, _ := v.table.GetSelection()
+	displayServers := v.getDisplayServers()
+	if row == 0 || row > len(displayServers) {
+		return
+	}
+
+	server := displayServers[row-1]
+	// Get the original custom.Server for editing
+	manager := v.app.GetCustomManager()
+	if manager == nil {
+		return
+	}
+
+	original := manager.GetOriginal(server.Name)
+	if original != nil {
+		v.app.ShowCustomServerAdd(original)
+	}
+}
+
+// deleteCustomServer deletes the selected custom server
+func (v *ServerListView) deleteCustomServer() {
+	row, _ := v.table.GetSelection()
+	displayServers := v.getDisplayServers()
+	if row == 0 || row > len(displayServers) {
+		return
+	}
+
+	server := displayServers[row-1]
+	manager := v.app.GetCustomManager()
+	if manager == nil {
+		return
+	}
+
+	modal := tview.NewModal().
+		SetText(fmt.Sprintf("Delete custom server \"%s\"?", server.Name)).
+		AddButtons([]string{"Delete", "Cancel"}).
+		SetDoneFunc(func(buttonIndex int, buttonLabel string) {
+			v.app.GetPages().RemovePage("confirm")
+			if buttonLabel == "Delete" {
+				if err := manager.Delete(server.Name); err != nil {
+					v.app.ShowError("Failed to delete server:\n\n" + err.Error())
+					return
+				}
+				// Remove from selected if it was selected
+				serverKey := v.serverKey(server)
+				delete(v.selected, serverKey)
+				// Reload custom servers
+				v.loadCustomServers()
+				v.applyCurrentTab()
+				v.updateTable()
+				v.updateStatusBar()
+				v.updateSelectedPanel()
+			}
+		})
+
+	v.app.GetPages().AddPage("confirm", modal, true, true)
 }
 
 func (v *ServerListView) showHelp() {
@@ -499,10 +716,11 @@ func (v *ServerListView) showHelp() {
   [green]↑/↓[-]           Move up/down
   [green]PgUp/PgDn[-]     Page up/down
   [green]Home/End[-]      First/last row
+  [green]a[-]             Switch tab
 
 [yellow::b]Selection[-::-]
   [green]Space/Enter[-]   Toggle selection
-  [green]a/n[-]           Select all/none
+  [green]n[-]             Clear selection
 
 [yellow::b]Search[-::-]
   [green]/ or Tab[-]      Focus search field
@@ -513,6 +731,11 @@ func (v *ServerListView) showHelp() {
   [green]v[-]             Toggle versions
   [green]s[-]             Save template
   [green]t[-]             Load template
+
+[yellow::b]Custom Tab[-::-]
+  [green]+[-]             Add custom server
+  [green]e[-]             Edit server
+  [green]d/-[-]           Delete server
 
 [yellow::b]Help[-::-]
   [green]?/h[-]           Show this help
@@ -543,8 +766,58 @@ func (v *ServerListView) showHelp() {
 	v.app.GetPages().AddPage("help", flex, true, true)
 }
 
+func (v *ServerListView) showServerJSON() {
+	row, _ := v.table.GetSelection()
+	displayServers := v.getDisplayServers()
+	if row == 0 || row > len(displayServers) {
+		return
+	}
+
+	server := displayServers[row-1]
+
+	// Format as pretty JSON
+	jsonBytes, err := json.MarshalIndent(server, "", "  ")
+	if err != nil {
+		v.app.ShowError("Failed to format JSON: " + err.Error())
+		return
+	}
+
+	textView := tview.NewTextView().
+		SetDynamicColors(true).
+		SetText(string(jsonBytes)).
+		SetTextAlign(tview.AlignLeft)
+	textView.SetBorder(true).SetTitle(" " + server.Name + " (JSON) ")
+
+	// Create a centered frame - larger for JSON content
+	flex := tview.NewFlex().
+		AddItem(nil, 0, 1, false).
+		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
+			AddItem(nil, 0, 1, false).
+			AddItem(textView, 0, 3, true).
+			AddItem(nil, 0, 1, false), 0, 3, true).
+		AddItem(nil, 0, 1, false)
+
+	textView.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		// Allow scrolling with arrow keys
+		switch event.Key() {
+		case tcell.KeyEscape, tcell.KeyEnter:
+			v.app.GetPages().RemovePage("server-json")
+			return nil
+		}
+		return event
+	})
+
+	v.app.GetPages().AddPage("server-json", flex, true, true)
+}
+
 // Layout returns the view layout
 func (v *ServerListView) Layout() tview.Primitive {
+	// Tab bar - aligned left
+	v.tabBar = tview.NewTextView().
+		SetDynamicColors(true).
+		SetTextAlign(tview.AlignLeft)
+	v.updateTabBar()
+
 	// Search field
 	v.searchField = tview.NewInputField().
 		SetLabel(" Search: ").
@@ -567,11 +840,11 @@ func (v *ServerListView) Layout() tview.Primitive {
 		SetDynamicColors(true).
 		SetTextAlign(tview.AlignLeft)
 
-	// Help bar
+	// Help bar - stylish pill-style keys
 	helpBar := tview.NewTextView().
 		SetDynamicColors(true).
 		SetTextAlign(tview.AlignCenter).
-		SetText("[yellow]Space[white]:Toggle [yellow]c[white]:Configure [yellow]v[white]:Versions [yellow]s[white]:Save [yellow]t[white]:Load [yellow]?[white]:Help [yellow]q[white]:Quit")
+		SetText("[black:aqua] ␣ [white:-] Toggle  [black:aqua] c [white:-] Configure  [black:aqua] v [white:-] Versions  [black:yellow] s [white:-] Save  [black:yellow] t [white:-] Load  [black:green] a [white:-] Switch Tab  [black:green] ? [white:-] Help  [black:red] q [white:-] Quit")
 
 	// Info panel
 	v.infoPanel = tview.NewTextView().
@@ -590,11 +863,21 @@ func (v *ServerListView) Layout() tview.Primitive {
 		AddItem(v.infoPanel, 0, 1, false).
 		AddItem(v.selectedPanel, 0, 1, false)
 
-	// Table container
-	tableContainer := tview.NewFlex().SetDirection(tview.FlexRow).
+	// Inner content: search field and table
+	listContent := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(v.searchField, 1, 0, false).
 		AddItem(v.table, 0, 1, true).
 		AddItem(v.statusBar, 1, 0, false)
+
+	// Bordered container for search and server list
+	listBox := tview.NewFrame(listContent).
+		SetBorders(0, 0, 0, 0, 1, 1)
+	listBox.SetBorder(true).SetTitle(" Servers ")
+
+	// Table container with tab bar outside border
+	tableContainer := tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(v.tabBar, 1, 0, false).
+		AddItem(listBox, 0, 1, true)
 
 	// Main layout with info panel
 	mainFlex := tview.NewFlex().

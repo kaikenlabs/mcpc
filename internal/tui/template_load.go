@@ -247,7 +247,7 @@ func (d *TemplateLoadDialog) Layout() tview.Primitive {
 	helpText := tview.NewTextView().
 		SetDynamicColors(true).
 		SetTextAlign(tview.AlignCenter).
-		SetText("[yellow]Enter[white]:Load [yellow]d[white]:Delete [yellow]↑↓[white]:Navigate [yellow]Esc[white]:Cancel")
+		SetText("[black:green] ⏎ [white:-] Load  [black:red] d [white:-] Delete  [black:aqua] ↑↓ [white:-] Navigate  [black:gray] Esc [white:-] Cancel")
 
 	// Main layout
 	d.layout = tview.NewFlex().SetDirection(tview.FlexRow).

@@ -135,7 +135,7 @@ func (d *TemplateSaveDialog) Layout() tview.Primitive {
 	helpText := tview.NewTextView().
 		SetDynamicColors(true).
 		SetTextAlign(tview.AlignCenter).
-		SetText("[yellow]Tab[white]:Next Field [yellow]Enter[white]:Confirm [yellow]Esc[white]:Cancel")
+		SetText("[black:aqua] Tab [white:-] Next Field  [black:green] ⏎ [white:-] Confirm  [black:gray] Esc [white:-] Cancel")
 
 	// Main layout
 	d.layout = tview.NewFlex().SetDirection(tview.FlexRow).

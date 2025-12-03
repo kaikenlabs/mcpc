@@ -8,6 +8,7 @@ import (
 
 	"mcpc/internal/cache"
 	"mcpc/internal/config"
+	"mcpc/internal/custom"
 	"mcpc/internal/registry"
 	"mcpc/internal/template"
 )
@@ -19,10 +20,12 @@ type App struct {
 	registryClient  *registry.Client
 	cache           *cache.Cache
 	templateManager *template.Manager
+	customManager   *custom.Manager
 	selectedServers map[string]*registry.Server
 	serverConfigs   map[string]*config.ServerConfig
 	outputPath      string
 	servers         []registry.Server
+	serverListView  *ServerListView
 }
 
 // NewApp creates a new TUI application
@@ -37,12 +40,18 @@ func NewApp(outputPath string) (*App, error) {
 		return nil, err
 	}
 
+	customMgr, err := custom.NewManager()
+	if err != nil {
+		return nil, err
+	}
+
 	return &App{
 		app:             tview.NewApplication(),
 		pages:           tview.NewPages(),
 		registryClient:  registry.NewClient(),
 		cache:           c,
 		templateManager: templateMgr,
+		customManager:   customMgr,
 		selectedServers: make(map[string]*registry.Server),
 		serverConfigs:   make(map[string]*config.ServerConfig),
 		outputPath:      outputPath,
@@ -57,8 +66,8 @@ func (a *App) Run() error {
 	}
 
 	// Show server list as first screen
-	serverList := NewServerListView(a)
-	a.pages.AddPage("server-list", serverList.Layout(), true, true)
+	a.serverListView = NewServerListView(a)
+	a.pages.AddPage("server-list", a.serverListView.Layout(), true, true)
 
 	a.app.SetRoot(a.pages, true)
 	a.app.EnableMouse(true)
@@ -129,6 +138,24 @@ func (a *App) ShowTemplateSave() {
 func (a *App) ShowTemplateLoad() {
 	loadDialog := NewTemplateLoadDialog(a)
 	a.pages.AddPage("template-load", loadDialog.Layout(), true, true)
+}
+
+// ShowCustomServerAdd shows the add/edit custom server dialog
+func (a *App) ShowCustomServerAdd(existing *custom.Server) {
+	dialog := NewCustomServerDialog(a, existing)
+	a.pages.AddPage("custom-server-add", dialog.Layout(), true, true)
+}
+
+// GetCustomManager returns the custom server manager
+func (a *App) GetCustomManager() *custom.Manager {
+	return a.customManager
+}
+
+// RefreshServerList refreshes the main server list
+func (a *App) RefreshServerList() {
+	if a.serverListView != nil {
+		a.serverListView.Refresh()
+	}
 }
 
 // GoBack removes the current page and goes back

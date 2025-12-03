@@ -30,24 +30,36 @@ func TransformToConfig(server *Server, envValues map[string]string) (*config.Ser
 		case "docker":
 			cfg.Command = "docker"
 			cfg.Args = []string{"run", "-i", "--rm", pkg.Identifier}
+		case "custom":
+			// Custom servers use Identifier as the command directly
+			cfg.Command = pkg.Identifier
+			cfg.Args = []string{}
+			// Add args from PackageArguments
+			for _, arg := range pkg.PackageArguments {
+				if arg.Value != "" {
+					cfg.Args = append(cfg.Args, arg.Value)
+				}
+			}
 		default:
 			return nil, fmt.Errorf("unsupported registry type: %s", pkg.RegistryType)
 		}
 
-		// Add package arguments
-		for _, arg := range pkg.PackageArguments {
-			if arg.Type == "positional" {
-				if arg.Value != "" {
-					cfg.Args = append(cfg.Args, arg.Value)
-				} else if arg.Default != "" {
-					cfg.Args = append(cfg.Args, arg.Default)
-				}
-			} else if arg.Type == "named" {
-				cfg.Args = append(cfg.Args, arg.Name)
-				if arg.Value != "" {
-					cfg.Args = append(cfg.Args, arg.Value)
-				} else if arg.Default != "" {
-					cfg.Args = append(cfg.Args, arg.Default)
+		// Add package arguments (skip for custom since they're already handled)
+		if pkg.RegistryType != "custom" {
+			for _, arg := range pkg.PackageArguments {
+				if arg.Type == "positional" {
+					if arg.Value != "" {
+						cfg.Args = append(cfg.Args, arg.Value)
+					} else if arg.Default != "" {
+						cfg.Args = append(cfg.Args, arg.Default)
+					}
+				} else if arg.Type == "named" {
+					cfg.Args = append(cfg.Args, arg.Name)
+					if arg.Value != "" {
+						cfg.Args = append(cfg.Args, arg.Value)
+					} else if arg.Default != "" {
+						cfg.Args = append(cfg.Args, arg.Default)
+					}
 				}
 			}
 		}
