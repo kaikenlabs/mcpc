@@ -17,7 +17,7 @@ func setupTestCache(t *testing.T, ttl time.Duration) (*Cache, func()) {
 
 	// Override XDG_CACHE_HOME for testing
 	oldEnv := os.Getenv("XDG_CACHE_HOME")
-	os.Setenv("XDG_CACHE_HOME", tmpDir)
+	_ = os.Setenv("XDG_CACHE_HOME", tmpDir)
 
 	cache, err := NewCache(ttl)
 	if err != nil {
@@ -25,7 +25,7 @@ func setupTestCache(t *testing.T, ttl time.Duration) (*Cache, func()) {
 	}
 
 	cleanup := func() {
-		os.Setenv("XDG_CACHE_HOME", oldEnv)
+		_ = os.Setenv("XDG_CACHE_HOME", oldEnv)
 	}
 
 	return cache, cleanup
@@ -43,8 +43,8 @@ func TestNewCache(t *testing.T) {
 
 	t.Run("creates cache directory", func(t *testing.T) {
 		tmpDir := t.TempDir()
-		os.Setenv("XDG_CACHE_HOME", tmpDir)
-		defer os.Setenv("XDG_CACHE_HOME", "")
+		_ = os.Setenv("XDG_CACHE_HOME", tmpDir)
+		defer func() { _ = os.Setenv("XDG_CACHE_HOME", "") }()
 
 		_, err := NewCache(time.Hour)
 		if err != nil {
@@ -110,7 +110,7 @@ func TestCache_SetAndGet(t *testing.T) {
 		defer cleanup()
 
 		servers := []registry.Server{{ID: "server1"}}
-		cache.Set(servers)
+		_ = cache.Set(servers)
 
 		// Wait for TTL to expire
 		time.Sleep(10 * time.Millisecond)
@@ -130,7 +130,7 @@ func TestCache_SetAndGet(t *testing.T) {
 		defer cleanup()
 
 		// Write invalid JSON
-		os.WriteFile(cache.Path(), []byte(`{invalid`), 0o644)
+		_ = os.WriteFile(cache.Path(), []byte(`{invalid`), 0o644)
 
 		_, _, err := cache.Get()
 		if err == nil {
@@ -156,7 +156,7 @@ func TestCache_SetAndGet(t *testing.T) {
 			},
 		}
 
-		cache.Set(servers)
+		_ = cache.Set(servers)
 		got, _, _ := cache.Get()
 
 		if got[0].ID != servers[0].ID {
@@ -180,7 +180,7 @@ func TestCache_Clear(t *testing.T) {
 		defer cleanup()
 
 		// Create cache
-		cache.Set([]registry.Server{{ID: "server1"}})
+		_ = cache.Set([]registry.Server{{ID: "server1"}})
 
 		// Verify it exists
 		if _, err := os.Stat(cache.Path()); os.IsNotExist(err) {
@@ -212,8 +212,8 @@ func TestCache_Clear(t *testing.T) {
 		cache, cleanup := setupTestCache(t, time.Hour)
 		defer cleanup()
 
-		cache.Set([]registry.Server{{ID: "server1"}})
-		cache.Clear()
+		_ = cache.Set([]registry.Server{{ID: "server1"}})
+		_ = cache.Clear()
 
 		_, valid, _ := cache.Get()
 		if valid {
@@ -254,7 +254,7 @@ func TestCache_Info(t *testing.T) {
 			{ID: "server2"},
 			{ID: "server3"},
 		}
-		cache.Set(servers)
+		_ = cache.Set(servers)
 
 		info, err := cache.Info()
 		if err != nil {
@@ -286,7 +286,7 @@ func TestCache_Info(t *testing.T) {
 		cache, cleanup := setupTestCache(t, time.Millisecond)
 		defer cleanup()
 
-		cache.Set([]registry.Server{{ID: "server1"}})
+		_ = cache.Set([]registry.Server{{ID: "server1"}})
 		time.Sleep(10 * time.Millisecond)
 
 		info, err := cache.Info()
@@ -304,7 +304,7 @@ func TestCache_Info(t *testing.T) {
 		defer cleanup()
 
 		// Write invalid JSON
-		os.WriteFile(cache.Path(), []byte(`{invalid json`), 0o644)
+		_ = os.WriteFile(cache.Path(), []byte(`{invalid json`), 0o644)
 
 		info, err := cache.Info()
 		if err != nil {
@@ -365,12 +365,12 @@ func TestCacheData_JSONFormat(t *testing.T) {
 		defer cleanup()
 
 		servers := []registry.Server{{ID: "server1", Name: "Test"}}
-		cache.Set(servers)
+		_ = cache.Set(servers)
 
 		data, _ := os.ReadFile(cache.Path())
 
 		var parsed map[string]interface{}
-		json.Unmarshal(data, &parsed)
+		_ = json.Unmarshal(data, &parsed)
 
 		if _, ok := parsed["timestamp"]; !ok {
 			t.Error("Expected timestamp field in cache JSON")

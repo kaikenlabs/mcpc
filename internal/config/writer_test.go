@@ -168,7 +168,7 @@ func TestWriter_Read(t *testing.T) {
 				}
 			}
 		}`)
-		os.WriteFile(path, data, 0o644)
+		_ = os.WriteFile(path, data, 0o644)
 
 		writer := NewWriter(path)
 		cfg, err := writer.Read()
@@ -212,7 +212,7 @@ func TestWriter_Read(t *testing.T) {
 		tmpDir := t.TempDir()
 		path := filepath.Join(tmpDir, ".mcp.json")
 
-		os.WriteFile(path, []byte(`{invalid json}`), 0o644)
+		_ = os.WriteFile(path, []byte(`{invalid json}`), 0o644)
 
 		writer := NewWriter(path)
 		_, err := writer.Read()
@@ -226,7 +226,7 @@ func TestWriter_Read(t *testing.T) {
 		path := filepath.Join(tmpDir, ".mcp.json")
 
 		// Write config with null mcpServers
-		os.WriteFile(path, []byte(`{"mcpServers": null}`), 0o644)
+		_ = os.WriteFile(path, []byte(`{"mcpServers": null}`), 0o644)
 
 		writer := NewWriter(path)
 		cfg, err := writer.Read()
@@ -256,7 +256,7 @@ func TestWriter_Read(t *testing.T) {
 				}
 			}
 		}`)
-		os.WriteFile(path, data, 0o644)
+		_ = os.WriteFile(path, data, 0o644)
 
 		writer := NewWriter(path)
 		cfg, err := writer.Read()
@@ -320,7 +320,7 @@ func TestWriter_Merge(t *testing.T) {
 				"existing": {"command": "existing-cmd"}
 			}
 		}`)
-		os.WriteFile(path, existing, 0o644)
+		_ = os.WriteFile(path, existing, 0o644)
 
 		writer := NewWriter(path)
 		newServers := map[string]*ServerConfig{
@@ -355,7 +355,7 @@ func TestWriter_Merge(t *testing.T) {
 				"server": {"command": "old-cmd"}
 			}
 		}`)
-		os.WriteFile(path, existing, 0o644)
+		_ = os.WriteFile(path, existing, 0o644)
 
 		writer := NewWriter(path)
 		newServers := map[string]*ServerConfig{
@@ -385,7 +385,7 @@ func TestWriter_Merge(t *testing.T) {
 				"server3": {"command": "cmd3"}
 			}
 		}`)
-		os.WriteFile(path, existing, 0o644)
+		_ = os.WriteFile(path, existing, 0o644)
 
 		writer := NewWriter(path)
 		newServers := map[string]*ServerConfig{
@@ -451,7 +451,7 @@ func TestWriter_Exists(t *testing.T) {
 		tmpDir := t.TempDir()
 		path := filepath.Join(tmpDir, ".mcp.json")
 
-		os.WriteFile(path, []byte(`{}`), 0o644)
+		_ = os.WriteFile(path, []byte(`{}`), 0o644)
 
 		writer := NewWriter(path)
 		if !writer.Exists() {

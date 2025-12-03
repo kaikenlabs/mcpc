@@ -130,7 +130,7 @@ func setupTestManager(t *testing.T) (*Manager, func()) {
 	tmpDir := t.TempDir()
 
 	oldEnv := os.Getenv("XDG_CONFIG_HOME")
-	os.Setenv("XDG_CONFIG_HOME", tmpDir)
+	_ = os.Setenv("XDG_CONFIG_HOME", tmpDir)
 
 	mgr, err := NewManager()
 	if err != nil {
@@ -138,7 +138,7 @@ func setupTestManager(t *testing.T) (*Manager, func()) {
 	}
 
 	cleanup := func() {
-		os.Setenv("XDG_CONFIG_HOME", oldEnv)
+		_ = os.Setenv("XDG_CONFIG_HOME", oldEnv)
 	}
 
 	return mgr, cleanup
@@ -147,8 +147,8 @@ func setupTestManager(t *testing.T) (*Manager, func()) {
 func TestNewManager(t *testing.T) {
 	t.Run("creates manager and templates directory", func(t *testing.T) {
 		tmpDir := t.TempDir()
-		os.Setenv("XDG_CONFIG_HOME", tmpDir)
-		defer os.Setenv("XDG_CONFIG_HOME", "")
+		_ = os.Setenv("XDG_CONFIG_HOME", tmpDir)
+		defer func() { _ = os.Setenv("XDG_CONFIG_HOME", "") }()
 
 		mgr, err := NewManager()
 		if err != nil {
@@ -217,7 +217,7 @@ func TestManager_Save(t *testing.T) {
 		defer cleanup()
 
 		tmpl1 := NewTemplate("test", "First version", []string{"server1"})
-		mgr.Save(tmpl1)
+		_ = mgr.Save(tmpl1)
 
 		tmpl2 := NewTemplate("test", "Second version", []string{"server1", "server2"})
 		err := mgr.Save(tmpl2)
@@ -242,7 +242,7 @@ func TestManager_Load(t *testing.T) {
 
 		// Create template
 		original := NewTemplate("test-template", "Test description", []string{"server1", "server2"})
-		mgr.Save(original)
+		_ = mgr.Save(original)
 
 		// Load it back
 		loaded, err := mgr.Load("test-template")
@@ -277,7 +277,7 @@ func TestManager_Load(t *testing.T) {
 
 		// Save with special characters
 		original := NewTemplate("My Template", "Description", []string{"server1"})
-		mgr.Save(original)
+		_ = mgr.Save(original)
 
 		// Load with original name
 		loaded, err := mgr.Load("My Template")
@@ -296,7 +296,7 @@ func TestManager_Load(t *testing.T) {
 
 		// Write invalid JSON
 		filePath := filepath.Join(mgr.Path(), "corrupted.json")
-		os.WriteFile(filePath, []byte(`{invalid`), 0o644)
+		_ = os.WriteFile(filePath, []byte(`{invalid`), 0o644)
 
 		_, err := mgr.Load("corrupted")
 		if err == nil {
@@ -324,9 +324,9 @@ func TestManager_List(t *testing.T) {
 		mgr, cleanup := setupTestManager(t)
 		defer cleanup()
 
-		mgr.Save(NewTemplate("template1", "Desc 1", []string{"s1"}))
-		mgr.Save(NewTemplate("template2", "Desc 2", []string{"s2"}))
-		mgr.Save(NewTemplate("template3", "Desc 3", []string{"s3"}))
+		_ = mgr.Save(NewTemplate("template1", "Desc 1", []string{"s1"}))
+		_ = mgr.Save(NewTemplate("template2", "Desc 2", []string{"s2"}))
+		_ = mgr.Save(NewTemplate("template3", "Desc 3", []string{"s3"}))
 
 		templates, err := mgr.List()
 		if err != nil {
@@ -343,11 +343,11 @@ func TestManager_List(t *testing.T) {
 		defer cleanup()
 
 		// Save valid template
-		mgr.Save(NewTemplate("valid", "Valid", []string{"s1"}))
+		_ = mgr.Save(NewTemplate("valid", "Valid", []string{"s1"}))
 
 		// Write invalid JSON
 		invalidPath := filepath.Join(mgr.Path(), "invalid.json")
-		os.WriteFile(invalidPath, []byte(`{invalid`), 0o644)
+		_ = os.WriteFile(invalidPath, []byte(`{invalid`), 0o644)
 
 		templates, err := mgr.List()
 		if err != nil {
@@ -363,11 +363,11 @@ func TestManager_List(t *testing.T) {
 		mgr, cleanup := setupTestManager(t)
 		defer cleanup()
 
-		mgr.Save(NewTemplate("valid", "Valid", []string{"s1"}))
+		_ = mgr.Save(NewTemplate("valid", "Valid", []string{"s1"}))
 
 		// Create non-json file
 		otherPath := filepath.Join(mgr.Path(), "readme.txt")
-		os.WriteFile(otherPath, []byte(`some text`), 0o644)
+		_ = os.WriteFile(otherPath, []byte(`some text`), 0o644)
 
 		templates, err := mgr.List()
 		if err != nil {
@@ -383,11 +383,11 @@ func TestManager_List(t *testing.T) {
 		mgr, cleanup := setupTestManager(t)
 		defer cleanup()
 
-		mgr.Save(NewTemplate("valid", "Valid", []string{"s1"}))
+		_ = mgr.Save(NewTemplate("valid", "Valid", []string{"s1"}))
 
 		// Create subdirectory
 		subdir := filepath.Join(mgr.Path(), "subdir")
-		os.MkdirAll(subdir, 0o755)
+		_ = os.MkdirAll(subdir, 0o755)
 
 		templates, err := mgr.List()
 		if err != nil {
@@ -405,7 +405,7 @@ func TestManager_Delete(t *testing.T) {
 		mgr, cleanup := setupTestManager(t)
 		defer cleanup()
 
-		mgr.Save(NewTemplate("to-delete", "Delete me", []string{"s1"}))
+		_ = mgr.Save(NewTemplate("to-delete", "Delete me", []string{"s1"}))
 
 		err := mgr.Delete("to-delete")
 		if err != nil {
@@ -431,7 +431,7 @@ func TestManager_Delete(t *testing.T) {
 		mgr, cleanup := setupTestManager(t)
 		defer cleanup()
 
-		mgr.Save(NewTemplate("My Template", "Desc", []string{"s1"}))
+		_ = mgr.Save(NewTemplate("My Template", "Desc", []string{"s1"}))
 
 		err := mgr.Delete("My Template")
 		if err != nil {
@@ -458,7 +458,7 @@ func TestManager_Exists(t *testing.T) {
 		mgr, cleanup := setupTestManager(t)
 		defer cleanup()
 
-		mgr.Save(NewTemplate("exists", "Desc", []string{"s1"}))
+		_ = mgr.Save(NewTemplate("exists", "Desc", []string{"s1"}))
 
 		if !mgr.Exists("exists") {
 			t.Error("Exists() = false, want true")
@@ -469,7 +469,7 @@ func TestManager_Exists(t *testing.T) {
 		mgr, cleanup := setupTestManager(t)
 		defer cleanup()
 
-		mgr.Save(NewTemplate("My Template", "Desc", []string{"s1"}))
+		_ = mgr.Save(NewTemplate("My Template", "Desc", []string{"s1"}))
 
 		if !mgr.Exists("My Template") {
 			t.Error("Exists() should find template with special characters in name")

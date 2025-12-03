@@ -59,7 +59,7 @@ func TestManager_Save(t *testing.T) {
 			t.Fatalf("Get() error = %v", err)
 		}
 		if saved == nil {
-			t.Error("Expected saved server to be retrievable")
+			t.Fatal("Expected saved server to be retrievable")
 		}
 		if saved.Name != "test-server" {
 			t.Errorf("Name = %q, want %q", saved.Name, "test-server")
@@ -70,7 +70,7 @@ func TestManager_Save(t *testing.T) {
 		mgr := setupTestManager(t)
 
 		server1 := NewStdioServer("test-server", "First version", "cmd1", nil, nil)
-		mgr.Save(server1)
+		_ = mgr.Save(server1)
 
 		server2 := NewStdioServer("test-server", "Second version", "cmd2", nil, nil)
 		err := mgr.Save(server2)
@@ -90,9 +90,9 @@ func TestManager_Save(t *testing.T) {
 	t.Run("saves multiple servers", func(t *testing.T) {
 		mgr := setupTestManager(t)
 
-		mgr.Save(NewStdioServer("server1", "Desc 1", "cmd1", nil, nil))
-		mgr.Save(NewStdioServer("server2", "Desc 2", "cmd2", nil, nil))
-		mgr.Save(NewRemoteServer("server3", "Desc 3", "https://example.com", "sse", nil))
+		_ = mgr.Save(NewStdioServer("server1", "Desc 1", "cmd1", nil, nil))
+		_ = mgr.Save(NewStdioServer("server2", "Desc 2", "cmd2", nil, nil))
+		_ = mgr.Save(NewRemoteServer("server3", "Desc 3", "https://example.com", "sse", nil))
 
 		servers, err := mgr.List()
 		if err != nil {
@@ -112,7 +112,7 @@ func TestManager_Save(t *testing.T) {
 			"DEBUG":   "true",
 		}
 		server := NewStdioServer("env-server", "With env", "cmd", nil, env)
-		mgr.Save(server)
+		_ = mgr.Save(server)
 
 		saved, _ := mgr.Get("env-server")
 		if len(saved.Env) != 2 {
@@ -129,7 +129,7 @@ func TestManager_Get(t *testing.T) {
 		mgr := setupTestManager(t)
 
 		original := NewStdioServer("test-server", "Test description", "cmd", []string{"arg1", "arg2"}, nil)
-		mgr.Save(original)
+		_ = mgr.Save(original)
 
 		got, err := mgr.Get("test-server")
 		if err != nil {
@@ -171,7 +171,7 @@ func TestManager_Get(t *testing.T) {
 		mgr := setupTestManager(t)
 
 		original := NewRemoteServer("remote-server", "Remote desc", "https://example.com/mcp", "sse", nil)
-		mgr.Save(original)
+		_ = mgr.Save(original)
 
 		got, err := mgr.Get("remote-server")
 		if err != nil {
@@ -194,11 +194,11 @@ func TestManager_GetOriginal(t *testing.T) {
 	t.Run("returns existing server", func(t *testing.T) {
 		mgr := setupTestManager(t)
 
-		mgr.Save(NewStdioServer("test", "Desc", "cmd", nil, nil))
+		_ = mgr.Save(NewStdioServer("test", "Desc", "cmd", nil, nil))
 
 		got := mgr.GetOriginal("test")
 		if got == nil {
-			t.Error("Expected server, got nil")
+			t.Fatal("Expected server, got nil")
 		}
 		if got.Name != "test" {
 			t.Errorf("Name = %q, want %q", got.Name, "test")
@@ -232,9 +232,9 @@ func TestManager_List(t *testing.T) {
 	t.Run("returns all servers", func(t *testing.T) {
 		mgr := setupTestManager(t)
 
-		mgr.Save(NewStdioServer("server1", "Desc 1", "cmd1", nil, nil))
-		mgr.Save(NewStdioServer("server2", "Desc 2", "cmd2", nil, nil))
-		mgr.Save(NewRemoteServer("server3", "Desc 3", "https://example.com", "http", nil))
+		_ = mgr.Save(NewStdioServer("server1", "Desc 1", "cmd1", nil, nil))
+		_ = mgr.Save(NewStdioServer("server2", "Desc 2", "cmd2", nil, nil))
+		_ = mgr.Save(NewRemoteServer("server3", "Desc 3", "https://example.com", "http", nil))
 
 		servers, err := mgr.List()
 		if err != nil {
@@ -250,7 +250,7 @@ func TestManager_List(t *testing.T) {
 		mgr := setupTestManager(t)
 
 		// Write invalid JSON
-		os.WriteFile(mgr.filePath, []byte(`{invalid json`), 0o644)
+		_ = os.WriteFile(mgr.filePath, []byte(`{invalid json`), 0o644)
 
 		_, err := mgr.List()
 		if err == nil {
@@ -263,7 +263,7 @@ func TestManager_Delete(t *testing.T) {
 	t.Run("deletes existing server", func(t *testing.T) {
 		mgr := setupTestManager(t)
 
-		mgr.Save(NewStdioServer("to-delete", "Desc", "cmd", nil, nil))
+		_ = mgr.Save(NewStdioServer("to-delete", "Desc", "cmd", nil, nil))
 
 		err := mgr.Delete("to-delete")
 		if err != nil {
@@ -278,11 +278,11 @@ func TestManager_Delete(t *testing.T) {
 	t.Run("preserves other servers when deleting", func(t *testing.T) {
 		mgr := setupTestManager(t)
 
-		mgr.Save(NewStdioServer("server1", "Desc 1", "cmd1", nil, nil))
-		mgr.Save(NewStdioServer("server2", "Desc 2", "cmd2", nil, nil))
-		mgr.Save(NewStdioServer("server3", "Desc 3", "cmd3", nil, nil))
+		_ = mgr.Save(NewStdioServer("server1", "Desc 1", "cmd1", nil, nil))
+		_ = mgr.Save(NewStdioServer("server2", "Desc 2", "cmd2", nil, nil))
+		_ = mgr.Save(NewStdioServer("server3", "Desc 3", "cmd3", nil, nil))
 
-		mgr.Delete("server2")
+		_ = mgr.Delete("server2")
 
 		servers, _ := mgr.List()
 		if len(servers) != 2 {
@@ -322,7 +322,7 @@ func TestManager_Exists(t *testing.T) {
 	t.Run("returns true for existing server", func(t *testing.T) {
 		mgr := setupTestManager(t)
 
-		mgr.Save(NewStdioServer("exists", "Desc", "cmd", nil, nil))
+		_ = mgr.Save(NewStdioServer("exists", "Desc", "cmd", nil, nil))
 
 		if !mgr.Exists("exists") {
 			t.Error("Exists() = false, want true")
@@ -507,7 +507,7 @@ func TestManager_JSONFormat(t *testing.T) {
 	t.Run("saves as JSON array", func(t *testing.T) {
 		mgr := setupTestManager(t)
 
-		mgr.Save(NewStdioServer("server1", "Desc", "cmd", nil, nil))
+		_ = mgr.Save(NewStdioServer("server1", "Desc", "cmd", nil, nil))
 
 		data, err := os.ReadFile(mgr.filePath)
 		if err != nil {
@@ -529,12 +529,12 @@ func TestManager_JSONFormat(t *testing.T) {
 
 		env := map[string]string{"KEY": "value"}
 		args := []string{"--flag"}
-		mgr.Save(NewStdioServer("full-server", "Full description", "my-command", args, env))
+		_ = mgr.Save(NewStdioServer("full-server", "Full description", "my-command", args, env))
 
 		data, _ := os.ReadFile(mgr.filePath)
 
 		var servers []map[string]interface{}
-		json.Unmarshal(data, &servers)
+		_ = json.Unmarshal(data, &servers)
 
 		s := servers[0]
 		if s["name"] != "full-server" {
