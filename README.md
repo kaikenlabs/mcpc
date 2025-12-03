@@ -1,5 +1,6 @@
 ![Go](https://img.shields.io/badge/go-%2300ADD8.svg?style=for-the-badge&logo=go&logoColor=white)
 [![CI](https://github.com/kaikenlabs/mcpc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaikenlabs/mcpc/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/kaikenlabs/mcpc?style=for-the-badge)](https://github.com/kaikenlabs/mcpc/releases/latest)
 
 # mcpc - MCP Configuration Tool
 
@@ -22,15 +23,40 @@ A fast, interactive CLI tool for managing [Model Context Protocol](https://model
 
 ### Installation
 
+**Download pre-built binaries:**
+
 ```bash
-# Clone and build
+# macOS (Intel)
+curl -sL https://github.com/kaikenlabs/mcpc/releases/latest/download/mcpc_Darwin_x86_64.tar.gz | tar xz
+sudo mv mcpc /usr/local/bin/
+
+# macOS (Apple Silicon)
+curl -sL https://github.com/kaikenlabs/mcpc/releases/latest/download/mcpc_Darwin_arm64.tar.gz | tar xz
+sudo mv mcpc /usr/local/bin/
+
+# Linux (amd64)
+curl -sL https://github.com/kaikenlabs/mcpc/releases/latest/download/mcpc_Linux_x86_64.tar.gz | tar xz
+sudo mv mcpc /usr/local/bin/
+
+# Windows (PowerShell)
+Invoke-WebRequest -Uri "https://github.com/kaikenlabs/mcpc/releases/latest/download/mcpc_Windows_x86_64.zip" -OutFile mcpc.zip
+Expand-Archive mcpc.zip
+# Add to PATH manually
+```
+
+**Or install with Go:**
+
+```bash
+go install github.com/kaikenlabs/mcpc@latest
+```
+
+**Or build from source:**
+
+```bash
 git clone https://github.com/kaikenlabs/mcpc.git
 cd mcpc
 make tools
 make build
-
-# Or use Go directly
-go install github.com/kaikenlabs/mcpc@latest
 ```
 
 ### Basic Usage
@@ -167,14 +193,19 @@ mcpc cache info
 
 ## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines.
+See [CLAUDE.md](CLAUDE.md) for development setup and guidelines.
 
 ```bash
 # Quick development setup
-make tools      # Install dev tools
-make build      # Build binary
-make test       # Run tests
-make lint       # Check code quality
+make tools            # Install dev tools
+make build            # Build binary
+make test             # Run tests
+make lint             # Check code quality
+
+# Release testing (local)
+make release-check    # Validate goreleaser config
+make release-snapshot # Build snapshot release
+make release-test     # Test release without publishing
 ```
 
 ## Why mcpc?
@@ -224,9 +255,20 @@ mcpc init
 - API: https://registry.modelcontextprotocol.io
 - Docs: https://modelcontextprotocol.io
 
+## Releases
+
+Releases are automatically created on every merge to `main` using:
+- **Semantic Versioning** (SemVer)
+- **Conventional Commits** for version bumping:
+  - `fix:` → patch (v1.0.0 → v1.0.1)
+  - `feat:` → minor (v1.0.0 → v1.1.0)
+  - `BREAKING CHANGE:` or `feat!:` → major (v1.0.0 → v2.0.0)
+
+View all releases: [GitHub Releases](https://github.com/kaikenlabs/mcpc/releases)
+
 ## License
 
-MIT License - See [LICENSE](LICENSE) for details
+GPL-3.0 License - See [LICENSE.md](LICENSE.md) for details
 
 ## Contributing
 
