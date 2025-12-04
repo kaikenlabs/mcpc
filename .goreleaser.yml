@@ -113,16 +113,3 @@ release:
     **Full Changelog**: https://github.com/kaikenlabs/mcpc/compare/{{ .PreviousTag }}...{{ .Tag }}
     
     **Verification**: Download `checksums.txt` and verify with `sha256sum -c checksums.txt`
-
-homebrew_casks:
-  - name: mcpc
-    repository:
-      owner: kaikenlabs
-      name: homebrew-tap
-    directory: Casks
-    url:
-      verified: github.com/kaikenlabs/mcpc
-    homepage: https://github.com/kaikenlabs/mcpc
-    description: "MCP Configuration Tool - Interactive CLI for managing Model Context Protocol servers"
-    license: GPL-3.0
-    skip_upload: auto
