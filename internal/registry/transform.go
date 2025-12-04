@@ -27,9 +27,34 @@ func TransformToConfig(server *Server, envValues map[string]string) (*config.Ser
 		case "nuget":
 			cfg.Command = "dotnet"
 			cfg.Args = []string{"tool", "run", pkg.Identifier}
-		case "docker":
+		case "docker", "oci":
 			cfg.Command = "docker"
-			cfg.Args = []string{"run", "-i", "--rm", pkg.Identifier}
+			// Use runtimeArguments if provided, otherwise use defaults
+			if len(pkg.RuntimeArguments) > 0 {
+				cfg.Args = []string{}
+				for _, arg := range pkg.RuntimeArguments {
+					switch arg.Type {
+					case "positional":
+						if arg.Value != "" {
+							cfg.Args = append(cfg.Args, arg.Value)
+						} else if arg.Default != "" {
+							cfg.Args = append(cfg.Args, arg.Default)
+						}
+					case "named":
+						cfg.Args = append(cfg.Args, arg.Name)
+						if arg.Value != "" {
+							cfg.Args = append(cfg.Args, arg.Value)
+						} else if arg.Default != "" {
+							cfg.Args = append(cfg.Args, arg.Default)
+						}
+					}
+				}
+				// Append the image identifier
+				cfg.Args = append(cfg.Args, pkg.Identifier)
+			} else {
+				// Default docker run arguments
+				cfg.Args = []string{"run", "--rm", "-i", "--network", "host", pkg.Identifier}
+			}
 		case "custom":
 			// Custom servers use Identifier as the command directly
 			cfg.Command = pkg.Identifier

@@ -87,7 +87,75 @@ func TestTransformToConfig(t *testing.T) {
 			envValues: nil,
 			want: &config.ServerConfig{
 				Command: "docker",
-				Args:    []string{"run", "-i", "--rm", "mcp/server:latest"},
+				Args:    []string{"run", "--rm", "-i", "--network", "host", "mcp/server:latest"},
+			},
+			wantErr: false,
+		},
+		{
+			name: "oci package generates docker run command",
+			server: &Server{
+				ID:   "test-server",
+				Name: "test",
+				Packages: []Package{
+					{
+						RegistryType: "oci",
+						Identifier:   "ghcr.io/example/mcp-server:v1.0",
+					},
+				},
+			},
+			envValues: nil,
+			want: &config.ServerConfig{
+				Command: "docker",
+				Args:    []string{"run", "--rm", "-i", "--network", "host", "ghcr.io/example/mcp-server:v1.0"},
+			},
+			wantErr: false,
+		},
+		{
+			name: "oci package with runtimeArguments uses custom args",
+			server: &Server{
+				ID:   "test-server",
+				Name: "test",
+				Packages: []Package{
+					{
+						RegistryType: "oci",
+						Identifier:   "ghcr.io/example/mcp-server:v1.0",
+						RuntimeArguments: []PackageArgument{
+							{Type: "positional", Value: "run"},
+							{Type: "positional", Value: "--rm"},
+							{Type: "positional", Value: "-i"},
+							{Type: "named", Name: "-v", Value: "/data:/data"},
+						},
+					},
+				},
+			},
+			envValues: nil,
+			want: &config.ServerConfig{
+				Command: "docker",
+				Args:    []string{"run", "--rm", "-i", "-v", "/data:/data", "ghcr.io/example/mcp-server:v1.0"},
+			},
+			wantErr: false,
+		},
+		{
+			name: "docker package with runtimeArguments uses custom args",
+			server: &Server{
+				ID:   "test-server",
+				Name: "test",
+				Packages: []Package{
+					{
+						RegistryType: "docker",
+						Identifier:   "mcp/custom:latest",
+						RuntimeArguments: []PackageArgument{
+							{Type: "positional", Value: "run"},
+							{Type: "positional", Value: "-it"},
+							{Type: "named", Name: "--network", Value: "bridge"},
+						},
+					},
+				},
+			},
+			envValues: nil,
+			want: &config.ServerConfig{
+				Command: "docker",
+				Args:    []string{"run", "-it", "--network", "bridge", "mcp/custom:latest"},
 			},
 			wantErr: false,
 		},
@@ -390,6 +458,15 @@ func TestGetServerType(t *testing.T) {
 				},
 			},
 			want: "pypi",
+		},
+		{
+			name: "server with oci package",
+			server: &Server{
+				Packages: []Package{
+					{RegistryType: "oci"},
+				},
+			},
+			want: "oci",
 		},
 		{
 			name: "server with remote only",

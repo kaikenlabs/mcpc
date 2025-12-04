@@ -59,6 +59,8 @@ type Package struct {
 	Identifier           string                `json:"identifier"`
 	Version              string                `json:"version"`
 	Transport            Transport             `json:"transport"`
+	RuntimeHint          string                `json:"runtimeHint,omitempty"`
+	RuntimeArguments     []PackageArgument     `json:"runtimeArguments,omitempty"`
 	EnvironmentVariables []EnvironmentVariable `json:"environmentVariables,omitempty"`
 	PackageArguments     []PackageArgument     `json:"packageArguments,omitempty"`
 }
