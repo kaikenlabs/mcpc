@@ -19,6 +19,16 @@ A fast, interactive CLI tool for managing [Model Context Protocol](https://model
 - ✅ **Validation** - Validate existing `.mcp.json` files
 - 🚀 **Both Interactive & CLI** - Use TUI or command-line mode
 
+## Note from the author
+
+Every-single-time I start a new project, I have to either copy or write my .mcp.json file. And when looking for specific
+MCP servers, sometimes the configuration options are not that clear in the documentation.  
+I started this tool to make that process easier for everyone who has the same problem as me.  
+
+As a curiosity, this project was completely developed by **Claude Code**.
+I acted, for all intents and purposes, 90% of the time as a product owner and 10% of the time as a software engineer to correct some very strange
+decisions that Claude Code was making.
+
 ## Quick Start
 
 ### Installation
